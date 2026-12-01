@@ -57,19 +57,15 @@ offline and needs no API key, LaTeX, Python or MATLAB.
 | `data/input/` | Frozen source data |
 | `data/external/` | Frozen external comparison series |
 | `estimates/baseline.rds` | Published empirical estimate |
-| `estimates/start_values.rds` | Same estimate as a warm start for optional estimation |
-| `estimates/omit_2020.rds` | Re-estimation omitting all 2020 observations |
-| `estimates/liquid_tips_only.rds` | Liquid-TIPS sensitivity estimate |
+| `estimates/` | Starting values and additional estimates used in the Online Appendix |
 | `code/model/` | Model, pricing and filters |
 | `code/inference/` | Parameter covariance and uncertainty propagation |
 | `code/validation/` | Simulations and numerical checks |
 | `code/outputs/` | Figure and table builders |
 | `outputs/diagnostics/` | Numerical archives used by the default build |
 
-The omit-2020 exercise re-estimates the parameters and recalculates the four
-empirical moment targets after removing all observations in calendar 2020.
-The liquid-TIPS exercise is a separate re-estimation. Details are in
-[the inference notes](docs/INFERENCE_AND_DESIGN.md) and [data documentation](data/README.md).
+For methods and data details, see [the inference notes](docs/INFERENCE_AND_DESIGN.md)
+and [data documentation](data/README.md).
 
 ## Optional fresh calculations
 
@@ -89,11 +85,8 @@ All calculation switches default to `FALSE`; `run_checks` is `TRUE`.
 | `run_pricing_exercise` | Regenerate high-precision pricing benchmarks |
 | `run_mundell_exercise` | Regenerate conditional-correlation simulations |
 
-Fresh estimation and refinement automatically refresh dependent empirical
-inference, filtering, bands and conditional correlations. Full estimation
-also re-estimates the robustness variants. These can take longer than the
-short standalone uncertainty exercise. A finite optimizer exit message does
-not replace convergence and Hessian checks.
+Fresh estimation and refinement automatically refresh the dependent results.
+These calculations take longer than the default build.
 
 ### Empirical covariance and nonlinear bands
 
@@ -164,8 +157,6 @@ refresh all dependent numerical archives before building outputs with it.
 For fresh known-parameter filtering, set `GGNR_FILTER_OUTPUT` to a new
 directory, `GGNR_FILTER_REPS` to 200 and `GGNR_FILTER_CORES` to 4, then source
 `code/validation/filtering_accuracy.R`. Unset these variables afterwards.
-`estimate_robustness.R` writes new omit-2020 and liquid-TIPS estimates to
-`outputs/estimation/robustness/`, preserving the supplied estimates.
 
 Optional data reconstruction uses `prepare_data.R`, which writes a new vintage
 to `data/updated/` and preserves the frozen data. See `data/README.md`.
