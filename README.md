@@ -161,16 +161,5 @@ directory, `GGNR_FILTER_REPS` to 200 and `GGNR_FILTER_CORES` to 4, then source
 Optional data reconstruction uses `prepare_data.R`, which writes a new vintage
 to `data/updated/` and preserves the frozen data. See `data/README.md`.
 
-## Troubleshooting
-
-- Run from the package root, containing `main.R`, `code/` and `data/`.
-- For compilation errors, check the R-compatible C++ compiler and dependencies.
-- For PDF errors, check Cairo or `Sys.which("pdftocairo")`.
-- For cache mismatches, restore the supplied estimate/data/code or refresh the
-  dependent calculation. Disabling `run_checks` does not disable provenance.
-- Use a clean R session and unset optional `GGNR_*` variables before replaying
-  the published results. Unix supports parallel execution; Windows falls back
-  to serial execution for the R multiprocessing stages.
-
 Authors' code uses the MIT [License](LICENSE). Third-party data retain their
 providers' terms; sources are documented in `data/README.md`.
