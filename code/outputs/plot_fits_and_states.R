@@ -21,7 +21,7 @@ dates <- data$dates
 fit <- diagnostics$fitted
 estimate_file <- Sys.getenv(
   "GGNR_START_FILE",
-  "estimates/baseline_r2.rds"
+  "estimates/baseline.rds"
 )
 estimate <- readRDS(estimate_file)
 short_rate <- load_observed_real_short_rate_inputs(dates)

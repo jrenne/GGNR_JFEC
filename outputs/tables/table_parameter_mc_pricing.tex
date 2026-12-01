@@ -1,0 +1,23 @@
+\begin{table}[!htbp]
+\centering
+\caption{Effect of benchmark generating prices on parameter estimates}
+\label{oa:tab_parameter_mc_pricing}
+\begin{threeparttable}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrr}
+\toprule
+Parameter & Mean change & RMS change & RMS / empirical SD & Coverage change (pp) \\
+\midrule
+$\rho_r$ & -0.000027 & 0.000067 & 0.190 & -0.4 \\
+$\rho_\pi$ & -0.000028 & 0.000083 & 0.118 & 0.4 \\
+$\sigma_r$ & 0.000549 & 0.001294 & 0.188 & 1.8 \\
+$\sigma_\pi$ & 0.000048 & 0.000265 & 0.056 & -0.2 \\
+$\sigma_{me}$ & -0.000007 & 0.000023 & 0.059 & 0.6 \\
+\bottomrule
+\end{tabular*}
+\begin{tablenotes}[flushleft]
+\footnotesize
+\item Notes: 500 paired samples of 415 months. Changes are benchmark-price generation minus analytical-price generation, with the analytical-price IEKF used for estimation in both cases. Persistences are dimensionless; scales are annualized percentage points. RMS is the square root of the mean squared paired change. Empirical SD is the sampling standard deviation under analytical-price generation. Coverage change is the difference in nominal 95\% Hessian--HAC coverage, in percentage points. All 500 local negative Hessians are positive definite in both designs; no sample is omitted.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}

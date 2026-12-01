@@ -12,7 +12,7 @@ Rcpp::sourceCpp("code/model/pricing_helpers.cpp")
 
 estimate_file <- Sys.getenv(
   "GGNR_FILTER_ESTIMATE",
-  Sys.getenv("GGNR_START_FILE", "estimates/baseline_r2.rds")
+  Sys.getenv("GGNR_START_FILE", "estimates/baseline.rds")
 )
 output_directory <- Sys.getenv(
   "GGNR_FILTER_OUTPUT",

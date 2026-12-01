@@ -15,8 +15,9 @@ Online Appendix. Other intermediate outputs may also be written.
 | Table OA.2 | Known-parameter filtering accuracy | `table_filtering_accuracy.tex` |
 | Table OA.3 | Parameter coverage: 500 reference samples | `table_parameter_mc_reference.tex` |
 | Table OA.4 | Parameter coverage: 500 higher-ZLB samples | `table_parameter_mc_sensitivity.tex` |
-| Table OA.5 | Inflation-risk-premium discrepancy decomposition | `table_irp_decomposition.tex` |
-| Table OA.6 | Liquid-TIPS robustness | `table_liquid_tips_robustness.tex` |
+| Table OA.5 | Effect of numerical benchmark generating prices | `table_parameter_mc_pricing.tex` |
+| Table OA.6 | Inflation-risk-premium discrepancy decomposition | `table_irp_decomposition.tex` |
+| Table OA.7 | Liquid-TIPS robustness | `table_liquid_tips_robustness.tex` |
 
 ## Figures: `outputs/figures/`
 
@@ -32,7 +33,7 @@ Online Appendix. Other intermediate outputs may also be written.
 | Figure OA.2 | Inflation and survey fit | `fig_macro_fit.pdf` |
 | Figure OA.3 | Nominal yield fit | `fig_nominal_yield_fit.pdf` |
 | Figure OA.4 | Real yield fit | `fig_real_yield_fit.pdf` |
-| Figure OA.5 | Real-rate trend omitting 2020 observations, with parameters fixed | `rstar_omit2020.pdf` |
+| Figure OA.5 | Real-rate trend after re-estimation without 2020 | `rstar_omit2020.pdf` |
 | Figure OA.6 | Historical real-yield sensitivity | `pre2004_real_yield_sensitivity.pdf` |
 | Figure OA.7 | Persistent-state uncertainty | `state_uncertainty_bands.pdf` |
 | Figure OA.8 | Ten-year premium uncertainty | `premium_uncertainty_bands.pdf` |
@@ -48,7 +49,7 @@ Online Appendix. Other intermediate outputs may also be written.
 | `inference/` | Full Hessian, scores, HAC covariance, parameter standard errors, and sensitivity audits |
 | `uncertainty/` | Nonlinear simulation bands, batch diagnostics and reproducible draw references |
 | `filtering/` | Known-state filtering experiment and summary |
-| `parameter_coverage/` | Individual parameter Monte Carlo results, retries, and summaries for both 500-sample designs |
+| `parameter_coverage/` | Individual results and summaries for the three matched 500-sample designs, calibration and generating-price grid |
 | `pricing/` | Monte Carlo pricing benchmarks and approximation-error summaries |
 | `risk_premia/` | Model premia and comparison diagnostics |
 | `omit_2020/`, `liquid_tips/` | Robustness paths and comparisons |

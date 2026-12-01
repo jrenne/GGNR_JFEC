@@ -8,7 +8,7 @@ Rcpp::sourceCpp("code/model/pricing_helpers.cpp")
 
 baseline_file <- Sys.getenv(
   "GGNR_BASELINE_FILE",
-  Sys.getenv("GGNR_START_FILE", "estimates/baseline_r2.rds")
+  Sys.getenv("GGNR_START_FILE", "estimates/baseline.rds")
 )
 robustness_file <- Sys.getenv(
   "GGNR_ROBUSTNESS_FILE",

@@ -1,69 +1,57 @@
-# Two-factor Monte Carlo used in OA.3.2--OA.3.3. No bias correction.
+# Five-parameter nominal/real model: simulation, optimization and inference.
 source("code/inference/sandwich_helpers.R")
-
-coverage_design <- function(replications = 500L, case = "all") {
-  stopifnot(length(replications) == 1L, is.finite(replications),
-            replications >= 1, replications == as.integer(replications))
-  design <- rbind(
-    data.frame(case = "reference_15", target = 0.15,
-               rep = seq_len(replications)),
-    data.frame(case = "higher_zlb_50", target = 0.50,
-               rep = 50L + seq_len(replications))
-  )
-  if (!case %in% c("all", "reference_15", "higher_zlb_50")) stop("Unknown Monte Carlo design.")
-  if (case != "all") design <- design[design$case == case, , drop = FALSE]
-  design
-}
 
 coverage_key <- function(x) paste(x$case, x$rep, sep = ":")
 
-run_parameter_replication <- function(binding, replication,
-                                      evaluation_limit = 800L,
-                                      max_iterations = 100L) {
-  months <- 695L
-  seed <- 20310100L + replication
-  set.seed(seed)
-  # Freeze these submitted-estimate measurement magnitudes. Reloading them from
-  # an empirical estimate would silently change the Monte Carlo design.
-  nominal_error <- 0.066301273257871
-  inflation_error <- 2.18317492899878
-  multipliers <- c(1, 0.10 / nominal_error, 1, 0.10 / nominal_error,
-                   inflation_error / nominal_error)
-  truth <- c(logit_rho_r = qlogis(0.97), logit_rho_pi = qlogis(0.95),
-             log_sd_r = log(0.20), log_sd_pi = log(0.15),
-             log_measurement = log(nominal_error))
-  stationary_sd <- sqrt(0.20^2 / (1 - 0.97^2) + 0.15^2 / (1 - 0.95^2))
-  means <- c(stationary_sd * qnorm(1 - binding) - 2, 2)
-  rho <- plogis(truth[1:2])
-  sigma <- exp(truth[3:4])
-  states <- matrix(0, months, 2)
-  states[1, ] <- rnorm(2, sd = sigma / sqrt(1 - rho^2))
-  for (t in 2:months) states[t, ] <- rho * states[t - 1, ] + rnorm(2, sd = sigma)
-  observations <- small_measure(states, truth, means) +
-    sweep(matrix(rnorm(months * 5), months, 5), 2,
-          exp(truth[5]) * multipliers, "*")
-  initial <- truth + rnorm(5, sd = 0.10)
-  evaluations <- 0L
-  best <- Inf
-  best_theta <- initial
-  evaluate <- function(theta) small_filter(observations, theta, means,
-                                          noise_multipliers = multipliers)
-  objective <- function(theta) {
-    evaluations <<- evaluations + 1L
-    if (evaluations > evaluation_limit) stop("Evaluation limit reached.")
-    if (any(!is.finite(theta)) || any(abs(theta) > 12)) return(1e12)
-    values <- evaluate(theta)
-    if (any(!is.finite(values))) return(1e12)
-    value <- -sum(values)
-    if (value < best) { best <<- value; best_theta <<- theta }
-    value
+coverage_design <- function(replications = 500L, case = "all") {
+  stopifnot(length(replications)==1L,is.finite(replications),replications>=1L)
+  d <- rbind(data.frame(case="reference_15",target=.15,generator="approximate",rep=seq_len(replications)),
+    data.frame(case="higher_zlb_50",target=.5,generator="approximate",rep=seq_len(replications)),
+    data.frame(case="benchmark_reference",target=.15,generator="benchmark",rep=seq_len(replications)))
+  if(case %in% c("reference_pair","reference_15","benchmark_reference")) d<-d[d$target==.15,]
+  else if(case=="higher_zlb_50") d<-d[d$case==case,]
+  else if(case!="all") stop("Choose all, reference_pair or higher_zlb_50.")
+  d
+}
+
+load_small_calibration <- function() {
+  readRDS(Sys.getenv("GGNR_MC_CALIBRATION_FILE",
+    "outputs/diagnostics/parameter_coverage/calibration.rds"))
+}
+
+small_benchmark_cache <- new.env(parent=emptyenv())
+load_small_benchmark <- function() {
+  path<-Sys.getenv("GGNR_MC_GRID_FILE","outputs/diagnostics/parameter_coverage/benchmark_grid.rds")
+  if(!identical(small_benchmark_cache$path,path)) {
+    small_benchmark_cache$grid<-readRDS(path);small_benchmark_cache$path<-path
   }
-  started <- proc.time()["elapsed"]
-  fit <- tryCatch(
-    optim(initial, objective, method = "BFGS",
-          control = list(maxit = max_iterations, reltol = 1e-9)),
-    error = function(e) list(par = best_theta, value = best, convergence = 98L)
-  )
+  small_benchmark_cache$grid
+}
+
+simulate_small_panel <- function(job, calibration=load_small_calibration()) {
+  months<-calibration$months;seed<-as.integer(Sys.getenv("GGNR_MC_SEED_BASE","20310100"))+job$rep
+  set.seed(seed)
+  nominal_error<-calibration$nominal_error
+  multipliers<-c(1,.10/nominal_error,1,.10/nominal_error,calibration$inflation_error/nominal_error)
+  truth<-c(logit_rho_r=qlogis(calibration$rho[1]),logit_rho_pi=qlogis(calibration$rho[2]),
+    log_sd_r=log(calibration$sig[1]),log_sd_pi=log(calibration$sig[2]),log_measurement=log(nominal_error))
+  means<-c(sqrt(sum(calibration$sig^2/(1-calibration$rho^2)))*qnorm(1-job$target)-2,2)
+  rho<-plogis(truth[1:2]);sigma<-exp(truth[3:4]);states<-matrix(0,months,2)
+  states[1,]<-rnorm(2,sd=sigma/sqrt(1-rho^2))
+  for(t in 2:months) states[t,]<-rho*states[t-1,]+rnorm(2,sd=sigma)
+  signal<-if(job$generator=="approximate")small_measure(states,truth,means) else
+    small_benchmark_measure(states,load_small_benchmark(),means[2])
+  observations<-signal+sweep(matrix(rnorm(months*5),months,5),2,exp(truth[5])*multipliers,"*")
+  initial<-truth+rnorm(5,sd=.10)
+  list(case=job$case,binding=job$target,generator=job$generator,rep=job$rep,seed=seed,
+    truth=truth,means=means,multipliers=multipliers,observations=observations,initial=initial,
+    observed_binding=mean(rowSums(states)+sum(means)<0))
+}
+
+infer_small_fit <- function(panel, fit, evaluations=0L, started=proc.time()["elapsed"]) {
+  observations<-panel$observations;truth<-panel$truth;means<-panel$means
+  months<-nrow(observations);multipliers<-panel$multipliers
+  evaluate<-function(theta)small_filter(observations,theta,means,noise_multipliers=multipliers)
   branches <- attr(evaluate(fit$par), "branches")
   local_evaluate <- function(theta) small_filter(observations, theta, means,
     fixed_branches = branches, noise_multipliers = multipliers)
@@ -102,17 +90,66 @@ run_parameter_replication <- function(binding, replication,
       white_se <- sqrt(white_variance); hac_se <- sqrt(hac_variance)
     }
   }
-  valid <- invertible && fit$convergence == 0L && all(is.finite(hac_se))
-  data.frame(phase = "confirmation", profile = "empirical",
-    target_binding = binding, rep = replication, seed = seed, method = "IEKF",
-    parameter = names(truth), true = truth, estimate = fit$par,
+  valid <- invertible && all(eigenvalues > 1e-7) && fit$convergence == 0L && all(is.finite(hac_se))
+  result <- data.frame(
+    case = panel$case, target_binding = panel$binding, rep = panel$rep, seed = panel$seed, method = "IEKF",
+    generator = panel$generator, parameter = names(truth), true = truth, estimate = fit$par,
     se = white_se, hac_se = hac_se,
     coverage_white = abs(fit$par - truth) <= 1.96 * white_se,
     coverage_hac = abs(fit$par - truth) <= 1.96 * hac_se,
     length_hac = 2 * 1.96 * hac_se, convergence = fit$convergence,
     invertible = invertible, positive = all(eigenvalues > 1e-7), valid = valid,
-    observed_binding = mean(rowSums(states) + sum(means) < 0),
-    evaluations = evaluations, seconds = unname(proc.time()["elapsed"] - started))
+    observed_binding = panel$observed_binding,
+    objective = fit$value, evaluations = evaluations, seconds = unname(proc.time()["elapsed"] - started))
+  result$initial_optimizer_failure <- fit$convergence != 0L
+  result$optimizer_retry <- FALSE
+  result
+}
+
+
+fit_small_panel <- function(panel,start=NULL,method="BFGS",strict=FALSE,
+                            evaluation_limit=2400L,max_iterations=300L) {
+  if(is.null(start))start<-panel$initial
+  best<-Inf;best_theta<-start;evaluations<-0L;started<-proc.time()["elapsed"]
+  objective<-function(theta) {
+    evaluations<<-evaluations+1L
+    if(evaluations>evaluation_limit)stop("Evaluation limit reached.")
+    if(any(!is.finite(theta))||any(abs(theta)>12))return(1e12)
+    values<-small_filter(panel$observations,theta,panel$means,noise_multipliers=panel$multipliers)
+    if(any(!is.finite(values)))return(1e12)
+    value<--sum(values)
+    if(value<best){best<<-value;best_theta<<-theta}
+    value
+  }
+  control<-if(strict)list(maxit=max_iterations,reltol=1e-12,ndeps=rep(1e-5,5)) else
+    list(maxit=max_iterations,reltol=1e-9)
+  fit<-tryCatch(optim(start,objective,method=method,control=control),
+    error=function(e)list(par=best_theta,value=best,convergence=98L))
+  infer_small_fit(panel,fit,evaluations,started)
+}
+
+small_natural <- function(value,parameter) ifelse(grepl("logit",parameter),plogis(value),exp(value))
+
+summarize_paired_prices <- function(results) {
+  a<-results[results$case=="reference_15",];b<-results[results$case=="benchmark_reference",]
+  pair<-merge(a,b,by=c("rep","parameter"),suffixes=c("_approximate","_benchmark"))
+  if(!nrow(pair))return(data.frame())
+  pair$natural_approximate<-small_natural(pair$estimate_approximate,pair$parameter)
+  pair$natural_benchmark<-small_natural(pair$estimate_benchmark,pair$parameter)
+  pair$delta<-pair$natural_benchmark-pair$natural_approximate
+  do.call(rbind,lapply(split(pair,pair$parameter),function(x){
+    valid<-x$valid_approximate&x$valid_benchmark
+    dc<-as.numeric(x$coverage_hac_benchmark)-as.numeric(x$coverage_hac_approximate)
+    data.frame(parameter=x$parameter[1],pairs=nrow(x),valid_pairs=sum(valid),
+      true=small_natural(x$true_approximate[1],x$parameter[1]),
+      mean_estimate_approximate=mean(x$natural_approximate),mean_estimate_benchmark=mean(x$natural_benchmark),
+      mean_change=mean(x$delta),mean_change_mc_se=sd(x$delta)/sqrt(nrow(x)),
+      median_absolute_change=median(abs(x$delta)),rms_change=sqrt(mean(x$delta^2)),
+      empirical_sd_approximate=sd(x$natural_approximate),
+      rms_change_in_sampling_sd=sqrt(mean(x$delta^2))/sd(x$natural_approximate),
+      coverage_approximate=mean(x$coverage_hac_approximate[valid]),coverage_benchmark=mean(x$coverage_hac_benchmark[valid]),
+      coverage_change=mean(dc[valid]),coverage_change_mc_se=sd(dc[valid])/sqrt(sum(valid)))
+  }))
 }
 
 summarize_parameter_coverage <- function(results) {

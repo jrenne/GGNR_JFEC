@@ -60,53 +60,69 @@ it is not a bootstrap or a nominal finite-sample coverage guarantee.
 
 ## Small-model parameter-coverage experiment
 
-The independent AR(1) factors have persistences 0.97 and 0.95 and innovation
-scales 0.20 and 0.15 annualized percentage point. Samples have 695 months,
-known means, and identical physical and risk-neutral dynamics. The five
-estimated coordinates are two logit persistences and logs of two innovation
-scales and a measurement-error scale. Observations are nominal and real
-yields at 12 and 60 months and inflation. The measurement profile is fixed
-in this illustrative design: 0.0663 pp for nominal yields, 0.10 pp for
-real yields, and 2.183 pp for inflation. The common scale is re-estimated.
+Two independent AR(1) factors have persistences 0.995698 and 0.983372 and
+innovation scales 0.174020 and 0.055077 annualized percentage point, calibrated
+to the empirical estimate. Each sample contains 415 months. Means are known,
+and physical and risk-neutral dynamics coincide. The five estimated
+coordinates are two logit persistences and the logs of two innovation scales
+and a common observation-error scale. Observations are nominal and real
+yields at 12 and 60 months and inflation. Relative observation-error scales
+are fixed: generating SDs are 0.02056 pp for nominal yields, 0.10 pp for real
+yields, and 3.2558 pp for inflation. The last quantity represents the omitted
+transitory inflation components in this small model; it is not an additional
+CPI measurement error in the empirical model.
 
-The reference targets a 15% stationary probability of negative shadow rates;
-the sensitivity changes only the real-rate mean to target 50%. The inflation
-mean is fixed at 2 annualized percent. Realized frequencies are 15.0% and
-49.8%. Coverage is for nominal 95% Hessian--HAC Wald intervals in logit/log
-coordinates. The reported reference rates are 89.0/93.8/89.8/92.0/94.0%; the
-sensitivity rates are 82.6/93.4/70.0/89.8/94.0%. No bias correction is applied.
-The generator and estimator share the pricing approximation, so this
-experiment does not measure pricing misspecification or establish inference
-accuracy for all 30 empirical parameters.
+There are 500 reference samples targeting a 15% stationary probability of a
+negative shadow rate and 500 sensitivity samples targeting 50%, changing only
+the real-rate mean. The inflation mean is 2%. Realized lower-bound frequencies
+are 13.8% and 48.7%. All five parameters are re-estimated. Nominal 95% Wald
+intervals use the local Hessian--HAC sandwich, central differences of 0.0002
+in log/logit coordinates, and 12 Bartlett lags. Reference coverage ranges
+from 91.0% to 93.2%. No bias correction is applied or replication discarded.
 
-The runner retains all samples, including failures and optimizer retries. An
-initial limit of 800 likelihood evaluations is increased to 1,600 if required,
-using the same simulated panel and initial parameter vector. Three fits in
-the higher-ZLB design required this retry. All 1,000 published fits have
-converged estimates and computable intervals. The archive contains five rows
-per replication; the summary reports the full denominator for each parameter.
+A second version of each reference sample uses numerical bond prices while
+retaining its states, observation errors, and initial parameter perturbation.
+Both versions are estimated using the analytical pricing formula. Numerical
+prices use a deterministic Feynman--Kac recursion on a 961-by-961 stationary
+state grid, 160-point Gaussian quadrature and cubic interpolation. The current
+short-rate kink is handled analytically in interpolation. The grid refinement
+check (641/96 versus 961/160) changes yields by at most 0.0005 bp over 10,000
+sampled states. Independent antithetic simulation at the boundary confirms
+the timing and price calculation. The grid and code are supplied.
 
-The exercise is resumable, with completed batches written to
-`replications.csv`. Reusing an existing directory with unchanged settings
-resumes its samples; use a new directory to run a fresh experiment. A replay
-check can re-estimate three archived samples without replacing the archive.
+For reproducibility, seed 20310100 plus the replication number generates
+states, observation noise and a Gaussian initial-parameter perturbation.
+The BFGS initial fit uses 300 iterations, tolerance 1e-9 and an evaluation
+limit of 2,400. Invalid intervals trigger Nelder--Mead then BFGS refinement
+(4,000 iterations, tolerance 1e-12, derivative step 1e-5, limit 20,000), for
+both matched price versions. A BFGS cross-start check then starts each price
+version from its counterpart's estimate (700 iterations, limit 6,000); the
+higher-ZLB version uses its own estimate. Invalid fits receive the same final
+refinement. Only objective improvements are retained. All 1,500 published
+fits have optimizer code zero, positive local negative Hessians and valid
+intervals. Each fit has five rows in `replications.csv`; summaries retain
+the complete denominators. A checkpoint makes fresh calculations resumable.
 
 ## Filtering versus parameter coverage
 
-The known-parameter filtering exercise in
-`code/validation/filtering_accuracy.R` uses the empirical six-state model and
-its observation-availability masks. It compares EKF, IEKF, and UKF on 200
-simulated samples with known states and fixed parameters. This differs from
-the two-factor parameter experiment, which re-estimates five coordinates in
-each of 500 reference and 500 higher-ZLB samples. Both use the same pricing
-approximation in generation and estimation; the separate pricing benchmark
-addresses approximation error.
+The six-state filtering exercise uses 200 samples of 415 months with the
+empirical observation-availability masks. Parameters are known. It compares
+EKF, IEKF and UKF errors against simulated latent states. The separate
+parameter experiment estimates five coordinates in a two-factor model.
+Its paired price-generation comparison measures the effect of the analytical
+pricing approximation in that model.
 
 ## Omitting 2020
 
-The published omit-2020 check holds all baseline parameters and all four moment
-targets fixed. It removes the 2020 measurement updates while continuing the
-same transition law. It isolates filtering sensitivity to that year, rather
-than claiming robustness under parameter re-estimation. Optional alternative-
-sample re-estimation remains available through estimate_robustness.R and is
-saved separately; its optimizer message is not a convergence certificate.
+All observations in calendar 2020 are treated as missing, including the short
+rate used for moment targets; state transitions continue through the gap.
+The four empirical moment targets are recalculated and all 30 free parameters
+are re-estimated, retaining the baseline specification and PTR calibration.
+The supplied estimate is `estimates/omit_2020.rds`. The default build evaluates
+it on the masked data and redraws the comparison. It does not substitute
+baseline parameters. `estimate_robustness.R` provides optional re-estimation
+into a separate directory. Optimization uses the original piecewise criterion;
+a local refinement can follow its natural lower-bound boundaries without
+adding economic restrictions. The supplied robustness point satisfies the
+local tangential score check; its local negative Hessian is positive definite.
+These are local numerical checks, not a claim of global optimality.

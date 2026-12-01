@@ -6,7 +6,7 @@
 saved_environment_names <- c("GGNR_START_FILE", "GGNR_EVAL_BUDGET", "GGNR_OUTPUT_FILE",
   "GGNR_OPTIMIZER", "GGNR_OMIT_START", "GGNR_OMIT_END", "GGNR_LIQUID_TIPS_ONLY")
 saved_environment <- Sys.getenv(saved_environment_names, unset = NA_character_)
-baseline_input <- Sys.getenv("GGNR_START_FILE", "estimates/baseline_r2.rds")
+baseline_input <- Sys.getenv("GGNR_START_FILE", "estimates/baseline.rds")
 estimate_robustness <- function(output_file, omit_2020, liquid_tips_only) {
   rounds <- data.frame(
     optimizer = c("bobyqa", "nlminb", "bobyqa"),
@@ -32,9 +32,24 @@ estimate_robustness <- function(output_file, omit_2020, liquid_tips_only) {
   }
 }
 
-estimate_robustness("estimates/omit_2020.rds", TRUE, FALSE)
-estimate_robustness("estimates/liquid_tips_only.rds", FALSE, TRUE)
+robustness_directory<-Sys.getenv("GGNR_ROBUSTNESS_DIR","outputs/estimation/robustness")
+dir.create(robustness_directory,recursive=TRUE,showWarnings=FALSE)
+omit_output<-file.path(robustness_directory,"omit_2020.rds")
+liquid_output<-file.path(robustness_directory,"liquid_tips_only.rds")
+estimate_robustness(omit_output, TRUE, FALSE)
+# Refine the omitted-sample criterion at any natural lower-bound boundaries.
+source("code/estimation/piecewise_refinement.R")
+data_omit<-load_paper_data();short_omit<-data_omit$effective_federal_funds_rate
+omit<-format(data_omit$dates,"%Y")=="2020"
+for(name in c("macro","yields_n","yields_r","surv_infexp","surv_gdpexp","surv_tbexp"))data_omit[[name]][omit,]<-NaN
+data_omit$core_inflation[omit]<-NaN;short_omit[omit]<-NaN
+data_omit$any_survey_release[omit]<-data_omit$any_nonmonthly_release[omit]<-FALSE
+problem_omit<-make_inference_problem(omit_output,data_omit,short_omit)
+saveRDS(refine_piecewise_criterion(problem_omit),omit_output)
+estimate_robustness(liquid_output, FALSE, TRUE)
 
 Sys.unsetenv(saved_environment_names)
 restore <- !is.na(saved_environment)
 if (any(restore)) do.call(Sys.setenv, as.list(saved_environment[restore]))
+
+Sys.setenv(GGNR_COVID_ESTIMATE=omit_output,GGNR_ROBUSTNESS_FILE=liquid_output)

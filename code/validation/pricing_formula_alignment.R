@@ -100,7 +100,7 @@ results <- list(three_factor = check_pricing(
   diag(rho), rep(0, 3), V, x, c(0, 1, .5), 2 / 1200, 2 / 1200
 ))
 
-estimate <- readRDS(Sys.getenv("GGNR_START_FILE", "estimates/baseline_r2.rds"))
+estimate <- readRDS(Sys.getenv("GGNR_START_FILE", "estimates/baseline.rds"))
 data <- load_paper_data()
 short_rate <- load_observed_real_short_rate_inputs(data$dates)
 fit <- run_kf_reduced_hfi_no_output(data, estimate$parameters,

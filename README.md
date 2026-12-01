@@ -1,6 +1,6 @@
 # Replication: The Shadow-Rate Model: Let's Make it Real
 
-Adam Golinski, Sophie Guilloux-Nefussi, and Jean-Paul Renne. JFEC second revision.
+Adam Golinski, Sophie Guilloux-Nefussi, and Jean-Paul Renne.
 
 The application uses February 1992–August 2026 (415 months), 30 free parameters,
 and a PTR measurement-error standard deviation fixed at 20 annualized basis
@@ -22,9 +22,9 @@ From the package root, open `main.R` and click **Source**, or run:
 source("main.R")
 ```
 
-The terminal equivalent is `Rscript main.R`. The default run rebuilds all
-**eight tables and 17 figures** and checks their numerical consistency. It
-uses the frozen data, supplied estimates and numerical archives; it does not
+The default run rebuilds all **nine tables and 17 figures** and checks their
+numerical consistency. It uses the frozen data, supplied estimates and
+numerical archives; it does not
 download data, re-estimate parameters or generate new simulations. Every
 figure is redrawn by code. Results appear under `outputs/`; the final message
 is `Replication completed in ... seconds; results are in outputs/.`
@@ -56,8 +56,9 @@ offline and needs no API key, LaTeX, Python or MATLAB.
 | `main.R` | Default replication and optional calculation switches |
 | `data/input/` | Frozen source data |
 | `data/external/` | Frozen external comparison series |
-| `estimates/baseline_r2.rds` | Published empirical estimate |
+| `estimates/baseline.rds` | Published empirical estimate |
 | `estimates/start_values.rds` | Same estimate as a warm start for optional estimation |
+| `estimates/omit_2020.rds` | Re-estimation omitting all 2020 observations |
 | `estimates/liquid_tips_only.rds` | Liquid-TIPS sensitivity estimate |
 | `code/model/` | Model, pricing and filters |
 | `code/inference/` | Parameter covariance and uncertainty propagation |
@@ -65,11 +66,10 @@ offline and needs no API key, LaTeX, Python or MATLAB.
 | `code/outputs/` | Figure and table builders |
 | `outputs/diagnostics/` | Numerical archives used by the default build |
 
-The omit-2020 figure keeps baseline parameters and all four moment targets
-fixed, removing only that year's measurement updates. The liquid-TIPS
-exercise is a separate parameter re-estimation. Method and data details are
-in [the inference notes](docs/INFERENCE_AND_DESIGN.md) and
-[the data documentation](data/README.md).
+The omit-2020 exercise re-estimates the parameters and recalculates the four
+empirical moment targets after removing all observations in calendar 2020.
+The liquid-TIPS exercise is a separate re-estimation. Details are in
+[the inference notes](docs/INFERENCE_AND_DESIGN.md) and [data documentation](data/README.md).
 
 ## Optional fresh calculations
 
@@ -85,7 +85,7 @@ All calculation switches default to `FALSE`; `run_checks` is `TRUE`.
 | `run_inference` | Recompute the Hessian and score covariance |
 | `run_uncertainty_exercise` | Regenerate nonlinear state and premium bands |
 | `run_filtering_exercise` | Generate 200 known-parameter filtering samples |
-| `run_parameter_exercise` | Resume the two 500-sample parameter experiments |
+| `run_parameter_exercise` | Run the parameter experiments and matched numerical-price comparison |
 | `run_pricing_exercise` | Regenerate high-precision pricing benchmarks |
 | `run_mundell_exercise` | Regenerate conditional-correlation simulations |
 
@@ -130,10 +130,13 @@ covariance-based uncertainty bands conditional on the moment targets,
 calibrations and admissibility, without an established finite-sample coverage
 guarantee. They are not a bootstrap.
 
-### Parameter Monte Carlo: 500 reference + 500 higher-ZLB samples
+### Parameter Monte Carlo
 
-The supplied archive already contains all published replications. To generate
-fresh samples rather than reuse them:
+The archive contains 500 reference samples of 415 months, 500 higher-ZLB
+samples, and a numerical-price version of each reference sample. The five
+parameters are re-estimated for every sample. Persistences and innovation
+scales are calibrated to the empirical estimates. No bias correction is used.
+To repeat all calculations in a new directory:
 
 ```r
 Sys.setenv(GGNR_MC_DIR = "outputs/diagnostics/parameter_coverage_fresh",
@@ -142,18 +145,13 @@ source("code/validation/parameter_coverage.R")
 Sys.unsetenv(c("GGNR_MC_DIR", "GGNR_MC_CASE", "GGNR_MC_REPS", "GGNR_MC_CORES"))
 ```
 
-The runner saves completed samples and resumes them when called with the same
-directory and design. Select `reference_15` or `higher_zlb_50` instead of `all`
-for one design. The illustrative five-parameter model is independent of the
-empirical estimate; no bias correction is applied. A fresh 500-sample design
-took about three minutes on four processes. To independently re-estimate
-three archived samples without changing the archive:
-
-```r
-Sys.setenv(GGNR_MC_REPLAY = "true")
-source("code/validation/parameter_coverage_alignment.R")
-Sys.unsetenv("GGNR_MC_REPLAY")
-```
+Select `reference_pair` or `higher_zlb_50` for a subset of the designs, or set
+`GGNR_MC_IDS` to comma-separated replication numbers for a short run. Completed
+batches are saved and resumed. The full experiment takes several minutes;
+the default build uses its supplied results. Numerical generating prices use
+a supplied deterministic integration grid. The optional
+`code/validation/rebuild_small_pricing_grid.R` regenerates that grid separately;
+set `GGNR_MC_GRID_FILE` to its output to use the new grid.
 
 ### Estimation, filtering and data updates
 
@@ -166,6 +164,9 @@ refresh all dependent numerical archives before building outputs with it.
 For fresh known-parameter filtering, set `GGNR_FILTER_OUTPUT` to a new
 directory, `GGNR_FILTER_REPS` to 200 and `GGNR_FILTER_CORES` to 4, then source
 `code/validation/filtering_accuracy.R`. Unset these variables afterwards.
+`estimate_robustness.R` writes new omit-2020 and liquid-TIPS estimates to
+`outputs/estimation/robustness/`, preserving the supplied estimates.
+
 Optional data reconstruction uses `prepare_data.R`, which writes a new vintage
 to `data/updated/` and preserves the frozen data. See `data/README.md`.
 

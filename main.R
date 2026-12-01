@@ -1,5 +1,5 @@
 # Open GGNR_JFEC.Rproj and Source this file. No downloads are needed.
-# Default: regenerate every published table/figure from the archived R2 estimate
+# Default: regenerate every published table/figure from the published estimate
 # and checked numerical caches. Set individual switches for fresh calculations.
 run_estimation <- FALSE
 run_refinement <- FALSE

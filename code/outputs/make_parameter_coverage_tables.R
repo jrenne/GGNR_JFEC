@@ -3,7 +3,7 @@ source("code/validation/parameter_coverage_helpers.R")
 directory <- Sys.getenv("GGNR_MC_DIR", "outputs/diagnostics/parameter_coverage")
 results <- read.csv(file.path(directory, "replications.csv"))
 summary <- summarize_parameter_coverage(results)
-stopifnot(nrow(summary) == 10L, all(summary$replications == 500L))
+stopifnot(nrow(summary) == 15L, all(summary$replications == 500L))
 write.csv(summary, file.path(directory, "summary.csv"), row.names = FALSE)
 output_directory <- "outputs/tables"
 dir.create(output_directory, recursive = TRUE, showWarnings = FALSE)
@@ -28,12 +28,28 @@ for (case in c("reference_15", "higher_zlb_50")) {
   }
   lines <- c(lines, "\\bottomrule", "\\end{tabular*}",
     "\\begin{tablenotes}[flushleft]", "\\footnotesize",
-    paste0("\\item Notes: 500 replications of 695 months. All diagnostics are in logit/log estimation coordinates. ",
+    paste0("\\item Notes: 500 replications of 415 months. All diagnostics are in logit/log estimation coordinates. ",
       "Mean SE and coverage use the local Hessian--HAC sandwich with 12 Bartlett lags. ",
       "Coverage is for nominal 95\\% Wald intervals; monotone transformation to economic coordinates preserves it. ",
-      "$\\sigma_{me}$ is the common measurement-error scale, with generating value 0.0663 annualized percentage point; ",
+      "$\\sigma_{me}$ is the common measurement-error scale, with generating value 0.02056 annualized percentage point; ",
       "relative errors are fixed as described in the text. ",
       "All 500 intervals are computable for each parameter; no sample is omitted."),
     "\\end{tablenotes}", "\\end{threeparttable}", "\\end{table}")
   writeLines(lines, file.path(output_directory, paste0("table_parameter_mc_", suffix, ".tex")))
 }
+
+paired<-summarize_paired_prices(results)
+paired<-paired[match(parameters,paired$parameter),]
+labels<-c("$\\rho_r$","$\\rho_\\pi$","$\\sigma_r$","$\\sigma_\\pi$","$\\sigma_{me}$")
+lines<-c("\\begin{table}[!htbp]","\\centering",
+ "\\caption{Effect of benchmark generating prices on parameter estimates}",
+ "\\label{oa:tab_parameter_mc_pricing}","\\begin{threeparttable}","\\small",
+ "\\begin{tabular*}{\\textwidth}{@{\\extracolsep{\\fill}}lrrrr}","\\toprule",
+ "Parameter & Mean change & RMS change & RMS / empirical SD & Coverage change (pp) \\\\","\\midrule")
+for(i in seq_along(parameters))lines<-c(lines,paste0(labels[i]," & ",
+ sprintf("%.6f & %.6f & %.3f & %.1f",paired$mean_change[i],paired$rms_change[i],
+ paired$rms_change_in_sampling_sd[i],100*paired$coverage_change[i])," \\\\"))
+lines<-c(lines,"\\bottomrule","\\end{tabular*}","\\begin{tablenotes}[flushleft]","\\footnotesize",
+ "\\item Notes: 500 paired samples of 415 months. Changes are benchmark-price generation minus analytical-price generation, with the analytical-price IEKF used for estimation in both cases. Persistences are dimensionless; scales are annualized percentage points. RMS is the square root of the mean squared paired change. Empirical SD is the sampling standard deviation under analytical-price generation. Coverage change is the difference in nominal 95\\% Hessian--HAC coverage, in percentage points. All 500 local negative Hessians are positive definite in both designs; no sample is omitted.",
+ "\\end{tablenotes}","\\end{threeparttable}","\\end{table}")
+writeLines(lines,file.path(output_directory,"table_parameter_mc_pricing.tex"))

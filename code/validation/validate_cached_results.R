@@ -1,4 +1,4 @@
-# Validate the identity and internal consistency of archived R2 exercises.
+# Validate the identity and internal consistency of archived numerical exercises.
 source("code/validation/cache_provenance.R")
 inference <- readRDS(file.path(Sys.getenv("GGNR_INFERENCE_DIR",
   "outputs/diagnostics/inference"), "hac_sandwich_covariance.rds"))
@@ -14,7 +14,7 @@ strip_scalar_names <- function(x) {
   if (length(x) == 1L) return(unname(x))
   x
 }
-estimate <- readRDS(Sys.getenv("GGNR_START_FILE", "estimates/baseline_r2.rds"))
+estimate <- readRDS(Sys.getenv("GGNR_START_FILE", "estimates/baseline.rds"))
 stopifnot(isTRUE(all.equal(inference$theta, estimate$working_parameters, tolerance = 1e-12)),
           isTRUE(all.equal(uncertainty$theta, inference$theta, tolerance = 1e-12)),
           isTRUE(all.equal(strip_scalar_names(filtering$parameters), strip_scalar_names(estimate$parameters), tolerance = 1e-10)),

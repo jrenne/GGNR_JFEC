@@ -52,7 +52,7 @@ make_parameterization <- function(parameters, targets, liquid_tips_only = FALSE)
   }
   list(from_working=from_working,natural=natural)
 }
-make_inference_problem <- function(estimate_file=Sys.getenv("GGNR_START_FILE","estimates/baseline_r2.rds"),
+make_inference_problem <- function(estimate_file=Sys.getenv("GGNR_START_FILE","estimates/baseline.rds"),
     data_override=NULL, short_override=NULL, liquid_tips_only=NULL) {
   estimate<-readRDS(estimate_file)
   data<-if(is.null(data_override))load_paper_data() else data_override

@@ -8,7 +8,7 @@ Rcpp::sourceCpp("code/model/pricing_helpers.cpp")
 
 baseline_file <- Sys.getenv(
   "GGNR_BASELINE_FILE",
-  Sys.getenv("GGNR_START_FILE", "estimates/baseline_r2.rds")
+  Sys.getenv("GGNR_START_FILE", "estimates/baseline.rds")
 )
 output_directory <- Sys.getenv(
   "GGNR_COVID_DIR",
@@ -16,26 +16,31 @@ output_directory <- Sys.getenv(
 )
 dir.create(output_directory, recursive = TRUE, showWarnings = FALSE)
 
+source("code/inference/parameterization.R")
 baseline <- readRDS(baseline_file)
-# Omit measurements only: retain all baseline parameters and moment targets.
-# This is a conditional filtering check, not a new parameter estimate.
-data_full <- load_paper_data()
-short_full <- load_observed_real_short_rate_inputs(data_full$dates)
-omit <- format(data_full$dates, "%Y") == "2020"
-fit_baseline <- evaluate_filter_fast(data_full, baseline$parameters,
-  filter_method=baseline$filter_method, trigger=baseline$iekf_trigger_probability,
-  steps=baseline$iekf_steps)
-obj <- fit_baseline$objects
-Y <- cbind(data_full$macro[,2],data_full$macro[,4],data_full$surv_infexp,
-  data_full$surv_tbexp,data_full$yields_n,data_full$yields_r)
-Y[omit,] <- NaN
-mu <- as.vector(solve(diag(6)-obj$Phi,obj$Mu))
-fit_omit <- fast_iekf_cpp(obj,Y,data_full$mats_n,data_full$mats_r,data_full$hstep_t,
-  mu,stationary_covariance_no_output(obj),TRUE,baseline$iekf_trigger_probability,
-  baseline$iekf_steps,NULL,FALSE)
-colnames(fit_omit$x_upd) <- reduced_hfi_no_output_states
-fit_omit$objects <- obj
-robustness <- baseline
+robustness_file<-Sys.getenv("GGNR_COVID_ESTIMATE","estimates/omit_2020.rds")
+robustness<-readRDS(robustness_file)
+data_full<-load_paper_data()
+omit<-format(data_full$dates,"%Y")=="2020"
+data_omit<-data_full
+for(name in c("macro","yields_n","yields_r","surv_infexp","surv_gdpexp","surv_tbexp"))
+  data_omit[[name]][omit,]<-NaN
+data_omit$core_inflation[omit]<-NaN
+short_omit<-data_full$effective_federal_funds_rate;short_omit[omit]<-NaN
+data_omit$any_survey_release[omit]<-data_omit$any_nonmonthly_release[omit]<-FALSE
+problem_baseline<-make_inference_problem(baseline_file)
+problem_omit<-make_inference_problem(robustness_file,data_omit,short_omit)
+fit_baseline<-problem_baseline$evaluate_fit(problem_baseline$theta)
+fit_omit<-problem_omit$evaluate_fit(problem_omit$theta)
+stopifnot(abs(sum(fit_omit$fval_t)-robustness$final_loglik)<1e-7,
+  isTRUE(all.equal(unlist(problem_omit$targets),unlist(robustness$exact_targets),tolerance=1e-12)))
+write.csv(data.frame(moment=names(unlist(problem_baseline$targets)),
+  baseline=unlist(problem_baseline$targets),omit_2020=unlist(problem_omit$targets)),
+  file.path(output_directory,"moment_targets.csv"),row.names=FALSE)
+write.csv(data.frame(parameter=names(problem_baseline$natural(problem_baseline$theta)),
+  baseline=problem_baseline$natural(problem_baseline$theta),
+  omit_2020=problem_omit$natural(problem_omit$theta)),
+  file.path(output_directory,"all_parameters.csv"),row.names=FALSE)
 
 calculate_premia <- function(fit) {
   states <- t(fit$x_upd)
@@ -122,10 +127,10 @@ draw_panel <- function(mask, panel_title) {
   ggnr_plot(dates[mask], state_baseline[mask, "r_star"], type = "l",
        col = "black", lwd = 2.6, xlab = "", ylab = "Percentage points",
        main = panel_title, ylim = limits)
-  lines(dates[mask], state_omit[mask, "r_star"], col = "grey50",
-        lwd = 2.4, lty = 2)
-  abline(h = 0, col = "grey70", lwd = 1.0)
   grid(col = "grey90", lty = 1)
+  abline(h = 0, col = "grey70", lwd = 1.0)
+  lines(dates[mask], state_baseline[mask, "r_star"], lwd=2.6,col="black")
+  lines(dates[mask], state_omit[mask, "r_star"], col = "grey50", lwd = 2.4, lty = 2)
 }
 draw_figure <- function() {
   par(mfrow = c(2, 1), oma = c(0,0,1.8,0), mar = c(3.6, 5.0, 2.9, 1),
@@ -133,7 +138,7 @@ draw_figure <- function() {
       font.main = 2, mgp = c(2.8, 0.85, 0), tcl = -0.35)
   draw_panel(rep(TRUE, length(dates)), "(a) Full sample")
   draw_panel(dates >= as.Date("2015-01-01"), "(b) 2015 to 2026")
-  ggnr_figure_legend(legend = c("Baseline IEKF", "2020 omitted; parameters fixed"),
+  ggnr_figure_legend(legend = c("Baseline", "Re-estimated without 2020"),
     col = c("black","grey50"), lty = c(1,2), lwd = c(2.6,2.4), ncol = 2, cex = 1.05)
 
 }
@@ -148,7 +153,9 @@ ggnr_pdf(file.path(figure_directory, "rstar_omit2020.pdf"),
 draw_figure()
 ggnr_dev_off()
 
-cat("Omitted-2020 conditional filtering summary:\n")
+file.copy(file.path(output_directory,"rstar_omit2020.png"), file.path(figure_directory,"rstar_omit2020.png"),overwrite=TRUE)
+
+cat("Omitted-2020 re-estimation summary:\n")
 print(summary)
 print(rstar_2020)
 print(parameter_comparison)

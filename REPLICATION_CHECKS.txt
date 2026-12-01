@@ -1,46 +1,31 @@
-JFEC R2 REPLICATION CHECKS — 26 NOVEMBER 2026
+REPLICATION CHECKS — 1 DECEMBER 2026
 
-Specification: February 1992–August 2026, 415 months, 30 free coordinates;
-PTR measurement-error SD fixed at 20 annualized basis points. Four empirical
-moment targets are held fixed for inference. The published point estimate
-and parameter standard errors are unchanged by the uncertainty simulation.
+The default build reconstructs nine tables and seventeen figures from the
+supplied data, empirical estimates and simulation archives. It preserves
+all published parameters and parameter standard errors.
 
-Parameter covariance: full inverse of the positive-definite negative Hessian,
-White and 12-lag Bartlett/HAC score covariances, full economic-coordinate
-Jacobian. Normalization, score covariance, derivative-step sensitivity and
-local stationarity checks pass. No parameter-covariance directions are removed.
+The parameter Monte Carlo contains 500 reference and 500 higher-ZLB samples
+of 415 months, plus 500 matched numerical-price samples. All 1,500 fits and
+7,500 parameter rows are retained. All published fits have optimizer code
+zero, positive local negative Hessians and valid 95% Hessian--HAC intervals.
+An independent fresh run of five replication numbers in all three designs
+reproduces their estimates and standard errors exactly, including the fits
+that require additional optimization.
 
-Uncertainty bands: central 68% and 90% intervals, using 5,000 admissible joint parameter draws in five independent
-batches, nonlinear refiltering, conditional state draws and repricing. The
-simulation uses 5,316 proposals; 316 violate the explicit moment or stationarity
-restrictions. It therefore conditions the Gaussian parameter approximation on
-the admissible domain. Other numerical errors stop the calculation. All moment
-targets and calibrations remain fixed. The archived reference draws can be
-replayed independently. Initial-tail draws were also checked against the
-independent R filter, with numerical agreement. Production code reproduces the independently checked
-bands. Batch-based Monte Carlo standard errors for mean ten-year premium-band
-widths are about 1.7–2.4%. Full generation took about 99 seconds on four processes.
-These are pointwise covariance-based bands, not a bootstrap or an established
-finite-sample coverage guarantee.
+The omit-2020 figure uses the separate re-estimate and recalculated moment
+targets. The liquid-TIPS sensitivity also uses its separate estimate.
 
-Monte Carlo archives: 200 known-parameter six-state filtering samples; 500
-reference and 500 higher-ZLB samples for the illustrative parameter experiment.
-All parameter-experiment samples and optimizer retries are retained, without
-bias correction. Default checks verify design, results and denominators. An
-optional replay re-estimates three archived samples without altering them.
+Empirical covariance and uncertainty archives are consistent with the
+published estimate. The full positive-definite Hessian, monthly scores and
+full transformation Jacobian are retained. State and premium bands are
+central 68% and 90% intervals from 5,000 admissible joint parameter draws,
+nonlinear refiltering, conditional state draws and repricing. The simulation
+uses 5,316 proposals. Existing inference, pricing, timing and filter checks
+are grouped in the default build; no extra validation suite is required.
 
-Other checks: independent R/C++ filter agreement, analytical pricing identities,
-yield derivatives, pricing timing and survey integration. The liquid-TIPS
-sensitivity uses a separate estimate. The omit-2020 figure omits measurement
-updates at fixed baseline parameters and moment targets.
+The full default build completed in 18.8 seconds on the test Mac.
+All nine tables match the manuscript numerically; rendered versions of all
+seventeen figures match those included in the manuscript.
 
-Graphics: compact panel margins increase the plotting height. Shared legends
-use the outer figure margin; other legends use a dedicated panel margin.
-PDF fonts are embedded. All 17 published figures are visually inspected;
-all eight table files are regenerated. The default build reuses the supplied
-estimates and simulation archives and completes in about 13 seconds when warm.
-A final extraction of the distributed ZIP is independently run and checked.
-
-The distribution contains the current empirical specification, its published
-sensitivity estimate, and the material required to reproduce the reported
-numerical exercises and checks.
+All figures use embedded fonts and legends outside the plotted curves.
+The final delivery is tested after extraction in a clean directory.
