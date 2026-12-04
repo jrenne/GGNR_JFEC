@@ -2,6 +2,16 @@
 source("code/validation/parameter_coverage_helpers.R")
 directory <- Sys.getenv("GGNR_MC_DIR", "outputs/diagnostics/parameter_coverage")
 results <- read.csv(file.path(directory, "replications.csv"))
+# Robust dispersion supplements the usual empirical standard deviation.
+dispersion <- do.call(rbind, lapply(split(results,
+  list(results$case, results$parameter), drop = TRUE), function(x) {
+  data.frame(case = x$case[1], parameter = x$parameter[1],
+    empirical_sd = sd(x$estimate), iqr_scaled = IQR(x$estimate) / 1.349,
+    mad_scaled = mad(x$estimate), mean_se = mean(x$hac_se),
+    median_se = median(x$hac_se), bias = mean(x$estimate - x$true),
+    coverage = mean(x$coverage_hac))
+}))
+write.csv(dispersion, file.path(directory, "dispersion_summary.csv"), row.names = FALSE)
 summary <- summarize_parameter_coverage(results)
 stopifnot(nrow(summary) == 15L, all(summary$replications == 500L))
 write.csv(summary, file.path(directory, "summary.csv"), row.names = FALSE)

@@ -65,8 +65,8 @@ innovation scales 0.174020 and 0.055077 annualized percentage point, calibrated
 to the empirical estimate. Each sample contains 415 months. Means are known,
 and physical and risk-neutral dynamics coincide. The five estimated
 coordinates are two logit persistences and the logs of two innovation scales
-and a common observation-error scale. Observations are nominal and real
-yields at 12 and 60 months and inflation. Relative observation-error scales
+and a common measurement-error scale. Observations are nominal and real
+yields at 12 and 60 months and inflation. Relative measurement-error scales
 are fixed: generating SDs are 0.02056 pp for nominal yields, 0.10 pp for real
 yields, and 3.2558 pp for inflation. The last quantity represents the omitted
 transitory inflation components in this small model; it is not an additional
@@ -81,7 +81,7 @@ in log/logit coordinates, and 12 Bartlett lags. Reference coverage ranges
 from 91.0% to 93.2%. No bias correction is applied or replication discarded.
 
 A second version of each reference sample uses numerical bond prices while
-retaining its states, observation errors, and initial parameter perturbation.
+retaining its states, measurement errors, and initial parameter perturbation.
 Both versions are estimated using the analytical pricing formula. Numerical
 prices use a deterministic Feynman--Kac recursion on a 961-by-961 stationary
 state grid, 160-point Gaussian quadrature and cubic interpolation. The current
